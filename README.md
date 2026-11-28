@@ -1,54 +1,54 @@
 # cool-english service
 
-cool-english 的后端服务。一个 FastAPI 应用里装配多个服务，目前只有 OCR。
+The backend of cool-english: several services assembled in one FastAPI application. For now there is only OCR.
 
-## 目录结构
+## Project layout
 
 ```
-src/cool_english/
-├── main.py          应用入口：create_app() 装配所有服务，lifespan 负责加载/释放重资源
-├── settings.py      配置（环境变量，前缀 SERVICE_）
+src/service/
+├── main.py          Application entry point: create_app() assembles all services, lifespan() loads and releases heavy resources
+├── settings.py      Configuration (environment variables with the prefix SERVICE_)
 ├── health.py        GET /health
-└── services/        每个子目录是一个服务
+└── services/        Each subdirectory is one service
     └── ocr/
-        ├── router.py      HTTP 层：POST /api/ocr/extract
-        ├── extractor.py   业务层：文件字节 → 按页整理的段落
-        ├── engine.py      PaddleOCR 引擎，推理在子进程里
-        ├── paragraphs.py  文本块 → 行 → 段落（纯函数）
-        └── schemas.py     响应模型
+        ├── router.py      HTTP layer: POST /api/ocr/extract
+        ├── extractor.py   Business layer: file bytes → paragraphs grouped by page
+        ├── engine.py      PaddleOCR engine; inference runs in a child process
+        ├── paragraphs.py  Text blocks → lines → paragraphs (pure functions)
+        └── schemas.py     Response models
 tests/
-├── services/ocr/     不需要模型的快速测试
-└── paddle/           需要真实 PaddleOCR 模型的慢测试
+├── services/ocr/     Fast tests that need no model
+└── paddle/           Slow tests that need the real PaddleOCR models
 ```
 
-## 开发
+## Development
 
-需要 [uv](https://docs.astral.sh/uv/)，Python 版本见 `.python-version`。
+You need [uv](https://docs.astral.sh/uv/). The Python version is pinned in `.python-version`.
 
 ```bash
-uv sync                                    # 安装依赖（Paddle 很大，首次较慢）
-uv run cool-english                        # 启动，默认 http://127.0.0.1:8000
-uv run uvicorn cool_english.main:app --reload   # 开发时热重载
+uv sync                                    # Install dependencies (Paddle is large, so the first run is slow)
+uv run cool-english                        # Start the server, at http://127.0.0.1:8000 by default
+uv run uvicorn service.main:app --reload   # Hot reload while developing
 ```
 
-启动时会加载 OCR 模型（约 4 秒），交互式文档在 `/docs`。
+The OCR models are loaded at startup (about 4 seconds). The interactive API documentation is served at `/docs`.
 
-## 接口
+## API
 
 ### `POST /api/ocr/extract`
 
-上传图片或 PDF，返回按页整理好的段落。
+Upload an image or a PDF and get the text back as paragraphs grouped by page.
 
 ```bash
 curl -F "file=@page.jpg" "http://127.0.0.1:8000/api/ocr/extract?min_confidence=0.6"
 ```
 
-| 参数 | 位置 | 说明 |
+| Parameter | Location | Description |
 | --- | --- | --- |
-| `file` | form | 图片（JPG、PNG、BMP、WebP、TIFF）或 PDF |
-| `min_confidence` | query，可选 | 文本块置信度阈值 0~1，默认取配置 `SERVICE_OCR_MIN_CONFIDENCE` |
+| `file` | form | An image (JPG, PNG, BMP, WebP, TIFF) or a PDF |
+| `min_confidence` | query, optional | Confidence threshold for text blocks, from 0 to 1. Defaults to the `SERVICE_OCR_MIN_CONFIDENCE` setting |
 
-图片算 1 页，PDF 每页一个元素：
+An image counts as one page, and a PDF yields one element per page:
 
 ```json
 {
@@ -66,45 +66,48 @@ curl -F "file=@page.jpg" "http://127.0.0.1:8000/api/ocr/extract?min_confidence=0
 }
 ```
 
-| 状态码 | 含义 |
+| Status code | Meaning |
 | --- | --- |
-| 413 | 文件超过大小限制 |
-| 422 | 图片无法解码、PDF 无法解析、页数超限、参数不合法 |
-| 503 | OCR 没有初始化（应用没有经过正常的启动流程） |
-| 500 | 推理失败。OCR 子进程崩溃时请求返回 500，子进程随后自动重建 |
+| 413 | The file exceeds the size limit |
+| 422 | The image cannot be decoded, the PDF cannot be parsed, the page limit is exceeded, or a parameter is invalid |
+| 503 | OCR is not initialized (the application did not go through its normal startup) |
+| 500 | Inference failed. When the OCR child process crashes, the request gets a 500 and the child process is rebuilt afterwards |
 
-## 配置
+## Configuration
 
-用环境变量配置，也可以写在 `.env` 里：
+The service is configured through environment variables, which can also be written to a `.env` file:
 
-| 变量 | 默认值 | 说明 |
+| Variable | Default | Description |
 | --- | --- | --- |
-| `SERVICE_HOST` / `SERVICE_PORT` | `127.0.0.1` / `8000` | 监听地址；在容器里部署时设为 `0.0.0.0` |
-| `SERVICE_OCR_LANG` | `ch` | PaddleOCR 的语言参数 |
-| `SERVICE_OCR_MIN_CONFIDENCE` | `0.5` | 文本块置信度阈值 |
-| `SERVICE_OCR_MAX_UPLOAD_MB` | `20` | 上传大小上限 |
-| `SERVICE_OCR_MAX_PAGES` | `10` | PDF 页数上限。OCR 是串行的，防止一个大 PDF 堵住后面的请求 |
-| `SERVICE_OCR_MAX_IMAGE_PIXELS` | `50000000` | 图片像素总数上限 |
+| `SERVICE_HOST` / `SERVICE_PORT` | `127.0.0.1` / `8000` | Listen address. Set the host to `0.0.0.0` when deploying in a container |
+| `SERVICE_OCR_LANG` | `ch` | Language parameter of PaddleOCR |
+| `SERVICE_OCR_MIN_CONFIDENCE` | `0.5` | Confidence threshold for text blocks |
+| `SERVICE_OCR_MAX_UPLOAD_MB` | `20` | Maximum upload size |
+| `SERVICE_OCR_MAX_PAGES` | `10` | Maximum number of pages in a PDF. OCR runs one job at a time, so this keeps a large PDF from blocking the requests behind it |
+| `SERVICE_OCR_MAX_IMAGE_PIXELS` | `50000000` | Maximum total number of pixels in an image |
 
-## 测试
+## Tests
 
 ```bash
-uv run pytest -m "not real_model"   # 快速测试，不需要模型，1 秒内
-uv run pytest -m real_model         # 真实模型，约 40 秒，首次会下载模型
+uv run pytest -m "not real_model"   # Fast tests, no model needed, done in about a second
+uv run pytest -m real_model         # Real models, about 40 seconds; the models are downloaded on the first run
 uv run ruff check src tests
 ```
 
-## 新增一个服务
+## Adding a service
 
-1. 在 `src/cool_english/services/<name>/` 下实现 `router.py`（HTTP 层）和业务模块；
-2. 在 `main.py` 的 `create_app()` 里 `include_router`，在 `lifespan()` 里创建、释放它的重资源。
+1. Implement `router.py` (the HTTP layer) and the business modules under `src/service/services/<name>/`.
+2. Include its router in `create_app()` in `main.py`, and create and release its heavy resources in `lifespan()`.
 
-## 设计说明
+## Design notes
 
-- **OCR 推理在子进程里跑。** Paddle 推理期间一直持有 GIL，放在线程里会把事件循环一起卡住，
-  同进程的其他接口全部无响应。子进程有独立的 GIL，崩溃后会在下一次请求时自动重建。
-  代价是启动脚本必须把入口放在 `if __name__ == "__main__":` 里（spawn 的要求），
-  `uv run cool-english` 和 `uvicorn` 命令都满足。
-- **段落整理是纯函数**（`paragraphs.py`），不依赖 PaddleOCR，可以直接单测。
-  算法是针对单栏排版的启发式规则：按纵坐标聚行，按缩进和行间距切分段落；多栏版面会被合并到一起。
-- `paddleocr` 只在 OCR 子进程里导入，主进程和其他服务不受它的导入耗时影响。
+- **OCR inference runs in a child process.** Paddle holds the GIL for the whole inference call, so running it in a thread
+  would freeze the event loop with it and every other endpoint in the process would stop responding.
+  A child process has its own GIL, and after a crash it is rebuilt automatically on the next request.
+  The cost is that a startup script has to keep its entry point inside `if __name__ == "__main__":` (a requirement of
+  spawn); the `uv run cool-english` and `uvicorn` commands both meet it.
+- **Paragraph assembly is a pure function** (`paragraphs.py`) that does not depend on PaddleOCR, so it can be unit tested
+  directly. The algorithm is a set of heuristics for single-column layouts: lines are grouped by vertical position, and
+  paragraphs are split on indentation and vertical gaps. A multi-column layout gets merged into one.
+- `paddleocr` is imported only in the OCR child process, so the main process and the other services do not pay for its
+  import time.

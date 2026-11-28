@@ -6,7 +6,7 @@ an indented first line starts at an x_min of about 180 and every other line at a
 
 import pytest
 
-from cool_english.services.ocr.paragraphs import (
+from service.services.ocr.paragraphs import (
     ExtractResult,
     TextBlock,
     extract_paragraphs,
@@ -38,9 +38,9 @@ def line(
         ('said."', "He", 'said." He'),
         ("Hello", ", world", "Hello, world"),
         # CJK text is joined without a space
-        ("\u4f60\u597d", "\u4e16\u754c", "\u4f60\u597d\u4e16\u754c"),
+        ("你好", "世界", "你好世界"),
         # ASCII punctuation followed by CJK text: no space either
-        ("family.", "\u6211\u4eec", "family.\u6211\u4eec"),
+        ("family.", "我们", "family.我们"),
         ("", "a", "a"),
         ("a", "", "a"),
     ],

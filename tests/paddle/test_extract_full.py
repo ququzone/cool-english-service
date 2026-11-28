@@ -11,8 +11,8 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from cool_english.main import create_app
-from cool_english.settings import Settings
+from service.main import create_app
+from service.settings import Settings
 
 pytestmark = pytest.mark.real_model
 

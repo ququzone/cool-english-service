@@ -2,7 +2,7 @@
 
 Adding a service:
 1. implement router.py (the HTTP layer) and the business modules under
-   src/cool_english/services/<name>/;
+   src/service/services/<name>/;
 2. include its router in create_app(), and create and release its heavy resources (models
    and the like) in lifespan().
 """

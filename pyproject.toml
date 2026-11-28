@@ -20,11 +20,15 @@ dependencies = [
 ]
 
 [project.scripts]
-cool-english = "cool_english.main:main"
+cool-english = "service.main:main"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]
 build-backend = "uv_build"
+
+# The module is called `service`, not `cool_english` as the project name would suggest.
+[tool.uv.build-backend]
+module-name = "service"
 
 [dependency-groups]
 dev = [

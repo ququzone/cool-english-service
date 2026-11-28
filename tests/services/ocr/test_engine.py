@@ -8,7 +8,7 @@ from concurrent.futures.process import BrokenProcessPool
 
 import pytest
 
-from cool_english.services.ocr.engine import SingleWorkerProcess
+from service.services.ocr.engine import SingleWorkerProcess
 
 _setup_pids: list[int] = []
 

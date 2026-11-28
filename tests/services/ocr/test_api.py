@@ -13,10 +13,10 @@ import numpy as np
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from cool_english.main import create_app
-from cool_english.services.ocr.engine import OcrEngine, OcrPageData
-from cool_english.services.ocr.extractor import OcrExtractor
-from cool_english.services.ocr.paragraphs import TextBlock, make_block
+from service.main import create_app
+from service.services.ocr.engine import OcrEngine, OcrPageData
+from service.services.ocr.extractor import OcrExtractor
+from service.services.ocr.paragraphs import TextBlock, make_block
 
 URL = "/api/ocr/extract"
 

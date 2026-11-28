@@ -1,1 +1,1 @@
-"""cool-english backend services: each subpackage of cool_english.services is one service."""
+"""cool-english backend services: each subpackage of service.services is one service."""
